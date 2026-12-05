@@ -25,7 +25,7 @@ return nz(s).split(' ').filter(Boolean).map(t=>hasAr(t)&&t.length>3&&t.startsWit
 const norm1=t=>AR[t]||t;
 function ed1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1||a.length<5)return false;let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(a.length<b.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1}
 /* كل كلمة في السطر تتحول لمجموعة معاني: عربي بعد التوحيد + ترجمة */
-function concepts(t){const out=new Set([norm1(t)]);(EN[t]||[]).forEach(x=>out.add(norm1(nz(x))));return out}
+const ENK=Object.keys(EN);function concepts(t){const out=new Set([norm1(t)]);let a=EN[t];if(!a&&t.length>=5&&!hasAr(t)){const k=ENK.find(k=>k.length>=5&&ed1(t,k));if(k)a=EN[k]}(a||[]).forEach(x=>out.add(norm1(nz(x))));return out}
 const CODE_RE=/([A-Za-z]{1,4})\s*[-./ ]?\s*([A-Za-z]{0,3}\d+[A-Za-z]{0,3}|[A-Za-z]{1,3})(?=$|[^A-Za-z0-9])/g;
 function extractCodes(line){const codes=[];let rest=String(line||'');
 const par=[...rest.matchAll(/[(\[]\s*([^()\[\]]{2,16}?)\s*[)\]]/g)];
@@ -53,7 +53,8 @@ if(res.length>4)res.length=4;
 if(!res.length)return{res:[]};return{res,exact:kind==='code'||kind==='name',kind,nprim:kind==='near'?0:undefined}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let rows=[];
-function show(lines){rows=lines.map(l=>{const r={q:l,st:match(l,'مخزن ستاك'),lc:match(l,'مخزن محلي')};const P=m=>m.res.length&&m.kind!=='near';if(P(r.st)&&r.lc.kind==='near')r.lc={res:[]};if(P(r.lc)&&r.st.kind==='near')r.st={res:[]};return r});render()}
+const junk=l=>!(/[A-Za-z\u0600-\u06FF]{4,}/.test(l)||/\b[A-Za-z]{1,4}[-./ ]?\d{2,}/.test(l)||/\b\d{4,}\b/.test(l));
+function show(lines){lines=lines.filter(l=>!junk(l));if(!lines.length)return status('معرفتش أقرا أسماء واضحة، جرب صورة أوضح وقريبة');rows=lines.map(l=>{const r={q:l,st:match(l,'مخزن ستاك'),lc:match(l,'مخزن محلي')};const P=m=>m.res.length&&m.kind!=='near';if(P(r.st)&&r.lc.kind==='near')r.lc={res:[]};if(P(r.lc)&&r.st.kind==='near')r.st={res:[]};return r});render()}
 function render(){const b=g('ovb'),f=g('ovf');g('ovt').textContent='هات الكود من ملف أو صورة';
 const has=(r,k)=>r[k]&&r[k].res.length;const nS=rows.filter(r=>has(r,'st')).length,nL=rows.filter(r=>has(r,'lc')).length,nN=rows.filter(r=>!has(r,'st')&&!has(r,'lc')).length;
 const bs='display:block;width:100%;box-sizing:border-box;padding:16px 10px;border:0;border-radius:16px;background:linear-gradient(145deg,#1c5367,#12313c);color:#fff;font:700 18px Cairo,sans-serif;margin:0 0 10px';
