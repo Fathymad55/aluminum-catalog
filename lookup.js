@@ -1,26 +1,71 @@
 (function(){
 const g=id=>document.getElementById(id);
 const nz=s=>String(s||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').trim();
-const toks=s=>nz(s).split(' ').filter(Boolean);
-let IDX=null;const idx=()=>IDX||(IDX=(window.ITEMS||[]).map(it=>({it,t:toks(it.name),n:nz(it.name)})));
-function tokScore(q,t){if(q===t)return 1;if(/^\d+$/.test(q)||/^\d+$/.test(t))return 0;if(q.length>=3&&t.length>=3&&(t.startsWith(q)||q.startsWith(t)))return .75;return 0}
-function match(line,src){const L=nz(line);if(!L)return null;const qt=L.split(' ');
-const direct=idx().filter(x=>x.it.src===src).filter(x=>x.it.code&&nz(x.it.code)===L||x.it.no===L);if(direct.length)return{exact:true,res:direct.map(x=>x.it)};
-const sc=idx().filter(x=>x.it.src===src).map(x=>{if(x.n===L)return{x,s:2};let hit=0;const used=new Set();qt.forEach(q=>{let b=0,bi=-1;x.t.forEach((t,i)=>{if(used.has(i))return;const v=tokScore(q,t);if(v>b){b=v;bi=i}});if(bi>=0){used.add(bi);hit+=b}});
-const p=hit/qt.length,r=hit/x.t.length;const s=p+r?2*p*r/(p+r):0;return{x,s}}).filter(o=>o.s>0).sort((a,b)=>b.s-a.s);
-if(!sc.length||sc[0].s<.6)return{res:[]};
-const top=sc[0].s;const res=sc.filter(o=>o.s>=top-.001||o.s>=Math.max(.6,top-.15)).slice(0,4).map(o=>o.x.it);
-return{exact:top>=.99,res}}
+const canon=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+/* قاموس عربي/إنجليزي محلي: كلمة إنجليزي -> معاني عربي (أي واحد منهم يكفي) */
+const EN={gasket:['كاوتش'],gaskets:['كاوتش'],rubber:['كاوتش'],seal:['كاوتش'],weatherstrip:['كاوتش'],
+roller:['عجل'],rollers:['عجل'],wheel:['عجل'],wheels:['عجل'],single:['سنجل'],double:['دبل'],dual:['دبل'],volcano:['فولكانو'],
+omega:['اوميجا'],mesh:['سلك'],wire:['سلك'],glass:['زجاج'],external:['قبل'],before:['قبل'],front:['قبل'],inner:['بعد'],after:['بعد'],
+central:['مركزي'],centeral:['مركزي'],center:['مركزي'],centre:['مركزي'],middle:['مركزي'],
+shock:['مصد','صدمات','اهتزاز'],absorber:['مصد','اهتزاز'],bumper:['مصد'],buffer:['مصد'],
+lock:['قفل','كالون'],handle:['مقبض'],hinge:['مفصل'],corner:['كورنر','زاويه'],bolt:['ترباس'],latch:['سكاك'],sliding:['جرار'],
+door:['باب','ابواب','ضلفه'],window:['شباك','شبابيك'],cap:['طبه'],plug:['سدادات','طبه'],profile:['قطاع'],screw:['مسمار','برغي'],
+brush:['فرشه'],pile:['فرشه'],corner:['كورنر','زاويه'],stainless:['ستانلس'],steel:['ستانلس','صاج'],aluminum:['الومنيوم'],aluminium:['الومنيوم'],
+italian:['ايطالي'],warranty:['ضمان'],years:['سنه','سنوات'],year:['سنه','سنوات'],dust:['اتربه'],stopper:['مانع'],stop:['مانع'],kit:['طقم'],set:['طقم'],
+knife:['سكينه'],blade:['سكينه'],cover:['طبه'],cylinder:['سلندر'],key:['مفتاح'],guide:['دليل'],track:['مجري'],rail:['مجري'],clip:['كليبس'],
+black:['اسود'],white:['ابيض'],silver:['فضي'],brown:['بني'],small:['صغير','صغيره'],large:['كبير','كبيره'],big:['كبير','كبيره'],
+upper:['علوي'],lower:['سفلي'],top:['علوي'],bottom:['سفلي'],side:['جانب','جنب'],round:['مدور','دائري'],arc:['قوس'],silicone:['سيليكون'],
+thermal:['ثرمل'],smart:['سمارت'],slim:['slim','سليم'],corner_:[]};
+const AR={'كاوتشات':'كاوتش','جوان':'كاوتش','جوانات':'كاوتش','جوانه':'كاوتش','عجله':'عجل','عجلات':'عجل','سينجل':'سنجل','دابل':'دبل','ڤولكانو':'فولكانو','فولكانو':'فولكانو',
+'اومجا':'اوميجا','اوميغا':'اوميجا','سلوك':'سلك','مركزي':'مركزي','مصدات':'مصد','ابواب':'باب','شبابيك':'شباك','زجاجي':'زجاج','سنوات':'سنه','سنين':'سنه','طبه':'طبه','زاويه':'زاويه'};
+const STOP=new Set(['description','item','items','code','qty','quantity','no','name','unit','price','total','page','date','الصنف','اصناف','الاصناف','وصف','البيان','بيان','الكود','كود','الكميه','كميه','الاسم','اسم','رقم','م','mm','m','cm','pcs','pc','و','من','في','ال','of','the','and','for','with','x']);
+const hasAr=s=>/[\u0600-\u06FF]/.test(s);
+function tok(s){s=String(s||'').replace(/([\u0600-\u06FF])([A-Za-z0-9])/g,'$1 $2').replace(/([A-Za-z0-9])([\u0600-\u06FF])/g,'$1 $2').replace(/(\d)([A-Za-z])/g,'$1 $2').replace(/([A-Za-z])(\d)/g,'$1 $2');
+return nz(s).split(' ').filter(Boolean).map(t=>hasAr(t)&&t.length>3&&t.startsWith('ال')?t.slice(2):t).filter(t=>!STOP.has(t))}
+const norm1=t=>AR[t]||t;
+function ed1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1||a.length<5)return false;let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(a.length<b.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1}
+/* كل كلمة في السطر تتحول لمجموعة معاني: عربي بعد التوحيد + ترجمة */
+function concepts(t){const out=new Set([norm1(t)]);(EN[t]||[]).forEach(x=>out.add(norm1(nz(x))));return out}
+const CODE_RE=/([A-Za-z]{1,4})\s*[-./ ]?\s*([A-Za-z]{0,3}\d+[A-Za-z]{0,3}|[A-Za-z]{1,3})(?=$|[^A-Za-z0-9])/g;
+function extractCodes(line){const codes=[];let rest=String(line||'');
+const par=[...rest.matchAll(/[(\[]\s*([^()\[\]]{2,16}?)\s*[)\]]/g)];
+par.forEach(m=>{const c=canon(m[1]);if(/\d/.test(c)||/^[A-Z]{2,}$/.test(c))codes.push(c)});
+rest=rest.replace(/[(\[][^()\[\]]*[)\]]/g,' ');
+(rest.match(/\b[A-Za-z]{1,4}[-./]?\d+[A-Za-z0-9]*\b/g)||[]).forEach(m=>{codes.push(canon(m));rest=rest.replace(m,' ')});
+(rest.match(/(?:^|\s)\d{4,}(?=\s|$)/g)||[]).forEach(m=>codes.push(canon(m)));
+return{codes:[...new Set(codes)],rest}}
+let IDX=null;
+const idx=()=>IDX||(IDX=(window.ITEMS||[]).map(it=>{const cs=new Set();String(it.code||'').split(/[\s()]+/).forEach(p=>{const c=canon(p);if(c)cs.add(c)});const cc=canon(it.code);if(cc)cs.add(cc);cs.add(canon(it.no));
+const t=tok(it.name).map(norm1);return{it,t,cs,tail:[...cs].filter(c=>/^\d+$/.test(c))}}));
+function scoreName(qt,x,minQr){minQr=minQr||.5;let tw=0,mw=0,content=0,mc=0;const used=new Set();const seen=new Set();
+qt.forEach(q=>{const key=[...concepts(q)].sort().join('|');if(seen.has(key))return;seen.add(key);const isNum=/^\d+$/.test(q);const w=isNum?.6:1;tw+=w;const cs=concepts(q);let hit=false;
+x.t.forEach((t,i)=>{if(hit||used.has(i))return;if(cs.has(t)||(!isNum&&[...cs].some(c=>c.length>=3&&t.length>=3&&(t.startsWith(c)||c.startsWith(t)||ed1(c,t))))){hit=true;used.add(i)}});
+if(hit){mw+=w;if(!isNum)mc++}if(!isNum)content++});
+if(!tw||!mc)return 0;const qr=mw/tw,ir=used.size/Math.max(1,x.t.length);if(qr<minQr)return 0;return .75*qr+.25*ir}
+function match(line,src){const{codes,rest}=extractCodes(line);const qt=tok(rest).map(t=>t.toLowerCase());const pool=idx().filter(x=>x.it.src===src);
+let res=[],kind='';
+if(codes.length){const h=pool.filter(x=>codes.some(c=>x.cs.has(c)));if(h.length){res=h.map(x=>x.it);kind='code'}
+else{const dg=codes.map(c=>c.replace(/^[A-Z]+/,'')).filter(d=>d.length>=3&&/^\d+$/.test(d));const h2=pool.filter(x=>dg.some(d=>x.cs.has(d)));if(h2.length){res=h2.map(x=>x.it);kind='code'}}}
+const seenIt=new Set(res);const sc=qt.length?pool.map(x=>({x,s:scoreName(qt,x,.25)})).filter(o=>o.s>0).sort((a,b)=>b.s-a.s):[];
+if(!res.length){const good=sc.filter(o=>o.s>=.5);if(good.length){const top=good[0].s;res=good.filter(o=>o.s>=top-.12).slice(0,4).map(o=>o.x.it);kind=top>=.9?'name':'maybe'}}
+const room=Math.max(0,(res.length?4:3)-res.length);sc.forEach(o=>{if(room<=0||seenIt.has(o.x.it)||res.includes(o.x.it))return;if(res.length<(kind?4:3)){res.push(o.x.it);if(!kind)kind='near'}});
+if(res.length>4)res.length=4;
+if(!res.length)return{res:[]};return{res,exact:kind==='code'||kind==='name',kind,nprim:kind==='near'?0:undefined}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let rows=[];
-function show(lines){rows=lines.map(l=>({q:l,st:match(l,'مخزن ستاك'),lc:match(l,'مخزن محلي')}));render()}
+function show(lines){rows=lines.map(l=>{const r={q:l,st:match(l,'مخزن ستاك'),lc:match(l,'مخزن محلي')};const P=m=>m.res.length&&m.kind!=='near';if(P(r.st)&&r.lc.kind==='near')r.lc={res:[]};if(P(r.lc)&&r.st.kind==='near')r.st={res:[]};return r});render()}
 function render(){const b=g('ovb'),f=g('ovf');g('ovt').textContent='هات الكود من ملف أو صورة';
 const has=(r,k)=>r[k]&&r[k].res.length;const nS=rows.filter(r=>has(r,'st')).length,nL=rows.filter(r=>has(r,'lc')).length,nN=rows.filter(r=>!has(r,'st')&&!has(r,'lc')).length;
-const bs='display:block;width:100%;box-sizing:border-box;padding:16px 10px;border:0;border-radius:16px;background:linear-gradient(145deg,#1c5367,#12313c);color:#fff;font:700 18px Cairo,sans-serif;margin:0 0 10px';let h='<div style="margin:0 0 12px"><button id=lkf2 style="'+bs+'">📄 ارفع ملف (Excel / CSV / txt)</button><button id=lkp2 style="'+bs+'">📷 ارفع صورة</button><div style="font-size:13px;color:#444;line-height:1.7">ارفع ملف أو صورة فيها أسماء الأصناف، وهجيبلك كود كل صنف من أصناف البرنامج، ستاك لوحده ومحلي لوحده.</div></div><div style="padding:4px 2px 10px;font-size:13px;color:#555">'+(rows.length?('من '+rows.length+' سطر: ستاك '+nS+' · محلي '+nL+' · مش لاقي '+nN):'')+'</div>';
-const card=(r,k)=>{const m=r[k],res=m.res;let x='<div style="background:#fff;border-radius:12px;padding:9px 11px;margin:0 0 8px;box-shadow:0 1px 4px rgba(0,0,0,.1)"><div style="font-size:12px;color:#777">'+esc(r.q)+'</div>';res.forEach((it,i)=>{x+='<div style="display:flex;justify-content:space-between;gap:8px;'+(i?'opacity:.65;font-size:12px;':'font-weight:700;')+'margin-top:3px"><span>'+esc(it.name)+(i&&!m.exact?' (احتمال)':'')+'</span><span dir=ltr>'+esc(it.code||'بدون كود')+' · '+esc(it.no)+'</span></div>'});return x+'</div>'};
-if(rows.length){[['st','ستاك'],['lc','محلي']].forEach(([k,t])=>{const l=rows.filter(r=>has(r,k));h+='<div style="position:sticky;top:-12px;z-index:2;margin:6px 0 8px;padding:7px 10px;border-radius:14px;background:linear-gradient(145deg,#1c5367,#12313c);color:#fff;font-weight:700;font-size:13px">'+t+' ('+l.length+')</div>'+(l.length?l.map(r=>card(r,k)).join(''):'<div style="color:#777;margin:0 0 10px">مفيش</div>')});
-const nn=rows.filter(r=>!has(r,'st')&&!has(r,'lc'));if(nn.length)h+='<div style="margin:10px 0 6px;font-weight:700;color:#b3261e">مش لاقي صنف مطابق ('+nn.length+')</div>'+nn.map(r=>'<div style="background:#fff;border-radius:12px;padding:8px 11px;margin:0 0 6px;font-size:13px">'+esc(r.q)+'</div>').join('')}
+const bs='display:block;width:100%;box-sizing:border-box;padding:16px 10px;border:0;border-radius:16px;background:linear-gradient(145deg,#1c5367,#12313c);color:#fff;font:700 18px Cairo,sans-serif;margin:0 0 10px';
+let h='<div style="margin:0 0 12px"><button id=lkf2 style="'+bs+'">📄 ارفع ملف (Excel / CSV / txt)</button><button id=lkp2 style="'+bs+'">📷 ارفع صورة</button><div style="font-size:13px;color:#444;line-height:1.7">ارفع ملف أو صورة فيها أسماء الأصناف (عربي أو إنجليزي أو كود)، وهجيبلك كود كل صنف من أصناف البرنامج، ستاك لوحده ومحلي لوحده. لو مفيش تطابق تام هتلاقي أقرب الأصناف تحته، وتقدر تشيل أي سطر بعلامة ✕.</div></div>';
+if(rows.length)h+='<div style="padding:4px 2px 10px;font-size:13px;color:#555">من '+rows.length+' سطر: ستاك '+nS+' · محلي '+nL+' · مش لاقي '+nN+'</div>';
+const xb=i=>'<button data-x="'+i+'" aria-label="شيل" style="flex:none;width:34px;height:34px;border:0;border-radius:50%;background:#f1d9d6;color:#b3261e;font:700 16px sans-serif">✕</button>';
+const card=(r,k,i)=>{const m=r[k],res=m.res,near=m.kind==='near'||m.kind==='maybe';let x='<div style="background:#fff;border-radius:12px;padding:9px 11px;margin:0 0 8px;box-shadow:0 1px 4px rgba(0,0,0,.1)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:12px;color:#777;word-break:break-word">'+esc(r.q)+(near?' · <b style="color:#b26a00">'+(m.kind==='near'?'أقرب الأصناف':'احتمال')+'</b>':'')+'</div>'+xb(i)+'</div>';
+res.forEach((it,j)=>{x+='<div style="display:flex;justify-content:space-between;gap:8px;'+(j?'opacity:.65;font-size:12px;':'font-weight:700;')+'margin-top:3px"><span>'+esc(it.name)+'</span><span dir=ltr style="white-space:nowrap">'+esc(it.code||'بدون كود')+' · '+esc(it.no)+'</span></div>'});return x+'</div>'};
+if(rows.length){[['st','ستاك'],['lc','محلي']].forEach(([k,t])=>{const l=rows.map((r,i)=>[r,i]).filter(([r])=>has(r,k));h+='<div style="position:sticky;top:-12px;z-index:2;margin:6px 0 8px;padding:7px 10px;border-radius:14px;background:linear-gradient(145deg,#1c5367,#12313c);color:#fff;font-weight:700;font-size:13px">'+t+' ('+l.length+')</div>'+(l.length?l.map(([r,i])=>card(r,k,i)).join(''):'<div style="color:#777;margin:0 0 10px">مفيش</div>')});
+const nn=rows.map((r,i)=>[r,i]).filter(([r])=>!has(r,'st')&&!has(r,'lc'));if(nn.length)h+='<div style="margin:10px 0 6px;font-weight:700;color:#b3261e">مش لاقي صنف قريب ('+nn.length+')</div>'+nn.map(([r,i])=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:8px 11px;margin:0 0 6px;font-size:13px"><span>'+esc(r.q)+'</span>'+xb(i)+'</div>').join('')}
 b.innerHTML=h;
+b.querySelectorAll('[data-x]').forEach(e=>e.onclick=()=>{const y=b.scrollTop;rows.splice(+e.dataset.x,1);render();b.scrollTop=y});
 f.innerHTML='<button id=lkf style="display:none"></button><button id=lkp style="display:none"></button><button id=lkc style="flex:1;padding:12px;border:0;border-radius:12px;background:#12313c;color:#fff;font:700 15px Cairo,sans-serif">انسخ النتيجة</button>';
 g('lkf').onclick=g('lkf2').onclick=()=>g('lkfi').click();g('lkp').onclick=g('lkp2').onclick=()=>g('lkpi').click();
 g('lkc').onclick=()=>{const blk=(k,t)=>t+'\n'+rows.filter(r=>has(r,k)).map(r=>r.q+'\t'+r[k].res[0].code+'\t'+r[k].res[0].name).join('\n');const t=blk('st','ستاك')+'\n\n'+blk('lc','محلي')+'\n\nمش لاقي\n'+rows.filter(r=>!has(r,'st')&&!has(r,'lc')).map(r=>r.q).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{g('lkc').textContent='اتنسخ ✓'},()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');g('lkc').textContent='اتنسخ ✓'}catch(e){}a.remove()})}}
