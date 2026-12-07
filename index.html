@@ -238,8 +238,7 @@ function loadPages(cb){if(window.PAGES)return cb();const sc=document.createEleme
 sc.onload=cb;sc.onerror=()=>{const s2=document.createElement('script');s2.src=CDN+'pages.js';s2.onload=cb;s2.onerror=()=>cb('err');document.head.appendChild(s2)};document.head.appendChild(sc)}
 let CIDX=null;
 function loadIdx(cb){if(CIDX)return cb();fetch(CDN+'catalog-index-schuco.json').then(r=>r.json()).then(j=>{CIDX=j;cb()}).catch(()=>cb('err'))}
-function pgShow(pg){if(!window.PAGES){open_('صفحة الكتالوج','<div class=box><div class=sm>بحمّل صفحات الكتالوج أول مرة (حوالي 6 ميجا)…</div></div>','');loadPages(e=>{if(e){$('ovb').innerHTML='<div class=box>مش قادر أحمّل صفحات الكتالوج.</div>';return}pgShow(pg)});return}
-const im=window.PAGES[pg]||'';open_('صفحة '+pg+' — كتالوج شوكو','<div class=box><img class=pgimg loading=lazy src="'+im+'" alt="page '+pg+'"><div class=sm style="margin-top:8px">صفحة '+pg+' من كتالوج أنظمة شوكو — الصورة محفوظة مع التطبيق وبتفتح أوفلاين بعد أول مرة.</div><a href="https://aluminumwindows.ae/catalogs/files/catalog-schuco-en.pdf#page='+pg+'" target=_blank rel=noopener style="display:inline-block;margin-top:6px;font-size:12.5px">افتح نفس الصفحة في الـPDF الأصلي ←</a></div>','')}
+function pgShow(pg){const im=pgURL(pg);pgPre(pg+1);open_('صفحة '+pg+' — كتالوج شوكو','<div class=box><img class=pgimg loading=lazy src="'+im+'" alt="page '+pg+'"><div class=sm style="margin-top:8px">صفحة '+pg+' من كتالوج أنظمة شوكو — الصورة محفوظة مع التطبيق وبتفتح أوفلاين بعد أول مرة.</div><a href="https://aluminumwindows.ae/catalogs/files/catalog-schuco-en.pdf#page='+pg+'" target=_blank rel=noopener style="display:inline-block;margin-top:6px;font-size:12.5px">افتح نفس الصفحة في الـPDF الأصلي ←</a></div>','')}
 function catSearch(){open_('بحث في كتالوج شوكو','<div class=box><input id=ciq placeholder="اكتب كود أو اسم نظام أو مقاس — AWS 75 · 120 · Uf" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccd;font:inherit"><div id=cir class=sm style="margin-top:8px">بجهّز الفهرس…</div></div>','');
 const inp=$('ciq');inp.focus();
 loadIdx(e=>{if(e){$('cir').textContent='مش قادر أحمّل فهرس الكتالوج.';return}$('cir').textContent='اكتب حرفين على الأقل…';
@@ -247,9 +246,10 @@ inp.oninput=()=>{const toks=nrm(inp.value.trim()).split(/\s+/).filter(Boolean);i
 const out=[];const qc=toks.join('').replace(/\s+/g,'');for(const p in CIDX.pages){const t=CIDX.pages[p];const nt=nrm(t),nc=nt.replace(/\s+/g,'');if(!(toks.every(k=>nt.includes(k))||nc.includes(qc)))continue;const i=Math.max(0,nt.indexOf(toks[0]));out.push([p,t.slice(Math.max(0,i-70),i+110)]);if(out.length>=40)break}
 $('cir').innerHTML=out.length?out.map(([p,s])=>'<div class=cres data-p="'+p+'"><b>صفحة '+p+'</b> — '+esc(s)+'</div>').join(''):'مفيش نتائج في الكتالوج';
 document.querySelectorAll('#ovb .cres').forEach(d=>d.onclick=()=>pgShow(+d.dataset.p))}})}
+const pgURL=n=>CDN+'page-'+String(n).padStart(3,'0')+'.webp';
+function pgPre(n){const i=new Image();i.src=pgURL(n)}
 function pgView(x,pg){const P=x.page;
-if(!window.PAGES){open_(x.name,'<div class=box><div class=sm>بحمّل صفحات الكتالوج أول مرة (حوالي 6 ميجا)… هتتخزن بعد كده وتفتح أوفلاين.</div></div>','');loadPages(e=>{if(e){$('ovb').innerHTML='<div class=box>مش قادر أحمّل صفحات الكتالوج. جرّب تاني والنت شغال.</div>';return}pgView(x,pg)});return}
-const img=n=>window.PAGES[n]||('pages/p'+String(n).padStart(3,'0')+'.webp');
+const img=n=>pgURL(n);
 open_(x.name+' — صفحة الكتالوج',`<div class=box><div class=pgbar><button class="btn sec pgj${pg===P?' on':''}" data-p="${P}">ص. ${P} · الغلاف</button><button class="btn sec pgj${pg===P+1?' on':''}" data-p="${P+1}">ص. ${P+1} · البيانات والرسم</button></div>
 <img class=pgimg loading=lazy src="${img(pg)}" alt="Schüco catalogue page ${pg}">
 <div class=sm style="margin-top:8px">صفحة ${pg} من كتالوج أنظمة شوكو (68 نظام) — منشور للتحميل من Aluminum Windows UAE / RS Group. الصفحات محفوظة مع التطبيق فبتفتح أوفلاين بعد أول مرة.</div>
