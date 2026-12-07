@@ -85,6 +85,12 @@ body.sch .chip.on{background:#2b4f6b;border-color:#2b4f6b}
 .accdwg svg{display:block;width:100%;height:auto;max-height:150px}
 .cres{padding:9px 10px;border:1px solid #e3e8ef;border-radius:10px;margin-top:6px;font-size:12.5px;line-height:1.55;cursor:pointer;background:#fff}
 .cres b{color:#0b6b5f}
+.pgthumb{display:flex;gap:9px;align-items:center;background:#fff;border:1px solid #dbe7ea;border-radius:12px;padding:7px;margin:8px 0 4px;cursor:pointer;box-shadow:0 6px 16px rgba(12,40,60,.10)}
+.pgthumb img{width:66px;height:auto;border-radius:8px;display:block;transform:perspective(700px) rotateY(-7deg);box-shadow:0 10px 18px rgba(12,40,60,.20)}
+.pgthumb span{font-size:12.5px;color:#0b6b5f;font-weight:600;line-height:1.5}
+.cfm{font-size:12px;color:#8a5f00;background:#fff7e2;border:1px solid #f0dfae;border-radius:9px;padding:7px 9px;margin:8px 0;line-height:1.6}
+.zoomer{overflow:hidden;touch-action:none;border-radius:14px;background:#f2f6f8;position:relative}
+.zoomer img{display:block;width:100%;height:auto;transform-origin:0 0;will-change:transform}
 </style></head><body>
 <header><div class=row><h1>كتالوج إكسسوارات الألومنيوم</h1><button class=ib id=view>قائمة</button><button class=ib id=spb>مخزنين</button><button class=ib id=bal>الأرصدة</button><button class=ib id=mvb>الحركة</button><button class=ib id=csb>بحث الكتالوج</button><button class=ib id=srcb hidden>المصادر</button></div>
 <div class=seg id=seg><button class="sb on" data-m="acc">الإكسسوارات · 234</button><button class="sb" data-m="sch">قطاعات شوكو · 68</button></div>
@@ -123,7 +129,7 @@ function filter(){const tk=nrm($('q').value.trim()).split(/\s+/).filter(Boolean)
 function stockHtml(x){const s=S[x.no];if(!s)return `<div class=stock><div class=sm>لسه ما اتعملش استيراد للرصيد. اضغط "الأرصدة" فوق.</div></div>`;
 return `<div class="stock${isLow(x)?' low':''}"><div class=sv><span>الرصيد</span><b>${s.q}</b></div><div class=sv><span>الكمية الفرعية</span><span>${s.sub}</span></div>${isLow(x)?'<div class=flag>مخزون قليل</div>':''}<div class=sm>آخر استيراد: ${fmt(s.t)}</div></div>`}
 function card(x){if(MODE==='sch')return schCard(x);const u='https://www.google.com/search?tbm=isch&q='+encodeURIComponent((x.code||x.name)+' aluminium accessory');
-return `<div class=ic>${icon(x.cat)}</div><div class=nm>${esc(x.name)}</div><div class=meta>${x.code?`<span class=code>${esc(x.code)}</span>`:''}رقم الصنف ${x.no}${x.color?' · '+esc(x.color):''}</div><div class=accdwg>${accSVG(x,false)}<div class=dwgcap>رسم توضيحي من وصف الصنف — اضغط للتكبير</div></div>${stockHtml(x)}${movHtml(x)}
+return `<div class=ic>${icon(x.cat)}</div><div class=nm>${esc(x.name)}</div><div class=meta>${x.code?`<span class=code>${esc(x.code)}</span>`:''}رقم الصنف ${x.no}${x.color?' · '+esc(x.color):''}</div><div class=accdwg>${accSVG(x,false)}<div class=dwgcap>رسم توضيحي من وصف الصنف — اضغط للتكبير</div></div>${accPg(x)}${stockHtml(x)}${movHtml(x)}
 <p class=sec><b>النوع:</b> ${esc(x.cat)}</p><p class=sec><b>شرح الشغلة:</b> ${esc(x.fn)}</p><p class=sec><b>الاستخدامات:</b> ${esc(x.use)}</p><p class=sec><b>القطاعات المناسبة (إرشاد عام، مش مؤكد من كتالوج المورد):</b> ${esc(x.prof)}</p><p class=sec><b>السلسلة من الاسم:</b> ${esc(x.series)}</p><a href="${u}" target=_blank rel=noopener>شوف صور الصنف</a>`}
 const stage=$('stage');let els={};
 function build(){els={};stage.innerHTML='';if(split){const row=(x,i)=>{const q=S[x.no]?S[x.no].q:null;return `<div class=li data-i="${i}" style="animation-delay:${(i%10)*-.4}s"><div class=nm>${esc(x.name)}</div><div class=no>رقم الصنف ${x.no}</div><div class=lr><span class=bal>الرصيد <b>${q==null?'-':q}</b></span>${x.code?`<span class=code>${esc(x.code)}</span>`:''}</div></div>`};const pane=(el,t,src)=>{const A=[];L.forEach((x,i)=>{if(x.src==src)A.push([x,i])});const tot=A.reduce((n,[x])=>n+(S[x.no]?+S[x.no].q||0:0),0);el.innerHTML=`<div class=ph>${t}<small>${A.length} صنف · إجمالي ${Math.round(tot*10)/10}</small></div>`+A.map(([x,i])=>row(x,i)).join('')};pane($('pR'),'مخزن ستاك','مخزن ستاك');pane($('pL'),'مخزن محلي','مخزن محلي');return}
@@ -215,7 +221,7 @@ $('bal').onclick=balPanel;$('mvb').onclick=()=>movPanel();
 function profSVG(x){const c=x.cat==='واجهات'?'#4fb3c8':x.cat==='أبواب'?'#f2a900':(x.cat==='جرار'||x.cat==='سلاسب')?'#5f98f0':x.cat==='فولدنج'?'#8f7de0':'#4fc29a';
 return `<svg viewBox="0 0 48 48" class=si aria-hidden="true"><g filter="drop-shadow(0 3px 2px rgba(18,49,60,.3))"><rect x=4 y=9 width=40 height=30 rx=3 fill="${c}"/><rect x=9.5 y=14 width=29 height=20 rx=2 fill="#fff" opacity=".93"/><rect x=16 y=20 width=16 height=8 rx=1.5 fill="${c}" opacity=".6"/><rect x=4 y=9 width=40 height=30 rx=3 fill="none" stroke="#12313c" stroke-opacity=".35" stroke-width=1.6/></g></svg>`}
 function specRow(x){return `<div class=sp><div class=spk><span>عمق القطاع</span><b>${esc(x.d||'—')}${x.d?' مم':''}</b></div><div class=spk><span>عزل Uf</span><b>${esc(x.uf||'—')}</b></div><div class=spk><span>الزجاج</span><b>${esc(x.gl?x.gl+' مم':'—')}</b></div></div>`}
-function schCard(x){return `<div class=dwg>${sectionSVG(x,false)}<div class=dwgcap>رسم توضيحي مبني على بيانات النظام</div></div><div class=nm>${esc(x.name)}</div><div class=meta><bdi dir=ltr class=code>${esc(x.code)}</bdi> · ${esc(x.cat)}</div>${specRow(x)}
+function schCard(x){return `<div class=dwg>${sectionSVG(x,false)}<div class=dwgcap>رسم توضيحي مبني على بيانات النظام</div></div><div class=pgthumb data-p="${x.page}"><img loading=lazy src="${pgURL(x.page)}" alt="صفحة ${x.page}"><span>صفحة الكتالوج الأصلي ${x.page}<br><small style="font-weight:400;color:#6b7f88">اضغط لفتحها بالتكبير</small></span></div><div class=nm>${esc(x.name)}</div><div class=meta><bdi dir=ltr class=code>${esc(x.code)}</bdi> · ${esc(x.cat)}</div>${specRow(x)}
 <p class=sec><b>الوصف:</b> ${esc(x.fn)}</p><p class=sec><b>الاستخدام:</b> ${esc(x.use)}</p><p class=sec><b>بيتركب عليه من كتالوجنا:</b><br>${(x.acc||[]).map(a=>`<span class=tag2>${esc(a)}</span>`).join(' ')}</p><p class=src>المصدر: ${esc(x.src)}</p>`}
 function schOpen(x){const acc=(x.acc||[]).map(a=>`<button class="btn sec jmp" data-c="${esc(a)}" style="margin:3px 2px;font-size:12px">${esc(a)}</button>`).join('');
 open_(x.name,`<div class=box><div class=dwgbig>${sectionSVG(x,true)}<div class=dwgcap>رسم توضيحي مبني على بيانات النظام (مش رسمة شوكو الأصلية)</div></div><div class=sm style="text-align:center">العمق ${esc(x.d||'—')} مم · زجاج ${esc(x.gl||'—')} مم · ${esc(x.cat)}</div>
@@ -238,7 +244,30 @@ function loadPages(cb){if(window.PAGES)return cb();const sc=document.createEleme
 sc.onload=cb;sc.onerror=()=>{const s2=document.createElement('script');s2.src=CDN+'pages.js';s2.onload=cb;s2.onerror=()=>cb('err');document.head.appendChild(s2)};document.head.appendChild(sc)}
 let CIDX=null;
 function loadIdx(cb){if(CIDX)return cb();fetch(CDN+'catalog-index-schuco.json').then(r=>r.json()).then(j=>{CIDX=j;cb()}).catch(()=>cb('err'))}
-function pgShow(pg){const im=pgURL(pg);pgPre(pg+1);open_('صفحة '+pg+' — كتالوج شوكو','<div class=box><img class=pgimg loading=lazy src="'+im+'" alt="page '+pg+'"><div class=sm style="margin-top:8px">صفحة '+pg+' من كتالوج أنظمة شوكو — الصورة محفوظة مع التطبيق وبتفتح أوفلاين بعد أول مرة.</div><a href="https://aluminumwindows.ae/catalogs/files/catalog-schuco-en.pdf#page='+pg+'" target=_blank rel=noopener style="display:inline-block;margin-top:6px;font-size:12.5px">افتح نفس الصفحة في الـPDF الأصلي ←</a></div>','')}
+function pgShowB(b,pg){const im=pgURLb(b,pg);const br=BRAND[b]||b;
+open_((b==='stac'?'STAC':'شوكو')+' — صفحة '+pg,'<div class=box><div class=zoomer id=zr><img id=zi src="'+im+'" alt="page '+pg+'" onerror="this.style.display=\'none\';document.getElementById(\'pgerr\').style.display=\'block\'"></div><div id=pgerr style="display:none" class=cfm>الصفحة دي مش متاحة في النسخة المصوّرة. جرّب صفحة تانية أو افتح الـPDF الأصلي من اللينك تحت.</div><div class=sm style="margin-top:6px">'+br+' · صفحة '+pg+' — اضغط مرتين للتكبير · بإصبعين للزووم · اسحب للتحريك</div><a href="https://aluminumwindows.ae/catalogs/files/catalog-schuco-en.pdf#page='+pg+'" target=_blank rel=noopener style="display:inline-block;margin-top:6px;font-size:12.5px">افتح الصفحة في الـPDF الأصلي ←</a></div>','');pgZoom()}
+function pgShow(pg){const im=pgURL(pg);pgPre(pg+1);open_('صفحة '+pg+' — كتالوج شوكو','<div class=box><div class=zoomer id=zr><img id=zi src="'+im+'" alt="page '+pg+'"></div><div class=sm style="margin-top:6px">اضغط مرتين للتكبير · بإصبعين للزووم · واسحب للتحريك</div><div class=sm style="margin-top:8px">صفحة '+pg+' من كتالوج أنظمة شوكو — الصورة محفوظة مع التطبيق وبتفتح أوفلاين بعد أول مرة.</div><a href="https://aluminumwindows.ae/catalogs/files/catalog-schuco-en.pdf#page='+pg+'" target=_blank rel=noopener style="display:inline-block;margin-top:6px;font-size:12.5px">افتح نفس الصفحة في الـPDF الأصلي ←</a></div>','');pgZoom()}
+function pgZoom(){const zr=$('zr'),zi=$('zi');if(!zr||!zi)return;
+const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px';
+bar.innerHTML='<button class="btn sec" id=zout style="min-width:44px">−</button><span id=zpc style="font-size:13px;min-width:52px;text-align:center">100%</span><button class="btn sec" id=zin style="min-width:44px">+</button><button class="btn sec" id=zrst style="font-size:12px">الحجم الأصلي</button>';
+zr.parentNode.insertBefore(bar,zr.nextSibling);
+let sc=1,tx=0,ty=0,pts=new Map(),last=null,lastTap=0;
+const apply=()=>{zi.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')';const c=$('zpc');if(c)c.textContent=Math.round(sc*100)+'%';window.__zsc=sc};
+const zr2=zr.getBoundingClientRect();
+$('zin').onclick=()=>setz(sc*1.4,zr2.left+zr2.width/2,zr2.top+zr2.height/2);
+$('zout').onclick=()=>setz(sc/1.4,zr2.left+zr2.width/2,zr2.top+zr2.height/2);
+$('zrst').onclick=()=>{sc=1;tx=0;ty=0;apply()};
+zr.addEventListener('wheel',e=>{e.preventDefault();const r=zr.getBoundingClientRect();setz(sc*(e.deltaY<0?1.15:0.87),e.clientX,e.clientY)},{passive:false});
+if(window.__zsc&&window.__zsc>1){sc=window.__zsc;apply()}
+
+const setz=(ns,cx,cy)=>{ns=Math.max(1,Math.min(4,ns));const r=zr.getBoundingClientRect();const ox=cx-r.left,oy=cy-r.top;tx=ox-(ox-tx)*(ns/sc);ty=oy-(oy-ty)*(ns/sc);sc=ns;if(sc===1){tx=ty=0}apply()};
+zr.addEventListener('pointerdown',e=>{zr.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY}});
+zr.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(pts.size>=2){const a=[...pts.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(zr._d)setz(sc*(d/zr._d),(a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2);zr._d=d}
+else if(sc>1){tx+=e.clientX-prev.x;ty+=e.clientY-prev.y;apply()}});
+zr.addEventListener('pointerup',e=>{pts.delete(e.pointerId);if(pts.size<2)zr._d=0;
+if(pts.size===0){const now=Date.now();if(now-lastTap<300){setz(sc>1?1:2.2,e.clientX,e.clientY)}lastTap=now}});
+zr.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);zr._d=0})}
 function catSearch(){open_('بحث في كتالوج شوكو','<div class=box><input id=ciq placeholder="اكتب كود أو اسم نظام أو مقاس — AWS 75 · 120 · Uf" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccd;font:inherit"><div id=cir class=sm style="margin-top:8px">بجهّز الفهرس…</div></div>','');
 const inp=$('ciq');inp.focus();
 loadIdx(e=>{if(e){$('cir').textContent='مش قادر أحمّل فهرس الكتالوج.';return}$('cir').textContent='اكتب حرفين على الأقل…';
@@ -246,7 +275,11 @@ inp.oninput=()=>{const toks=nrm(inp.value.trim()).split(/\s+/).filter(Boolean);i
 const out=[];const qc=toks.join('').replace(/\s+/g,'');for(const p in CIDX.pages){const t=CIDX.pages[p];const nt=nrm(t),nc=nt.replace(/\s+/g,'');if(!(toks.every(k=>nt.includes(k))||nc.includes(qc)))continue;const i=Math.max(0,nt.indexOf(toks[0]));out.push([p,t.slice(Math.max(0,i-70),i+110)]);if(out.length>=40)break}
 $('cir').innerHTML=out.length?out.map(([p,s])=>'<div class=cres data-p="'+p+'"><b>صفحة '+p+'</b> — '+esc(s)+'</div>').join(''):'مفيش نتائج في الكتالوج';
 document.querySelectorAll('#ovb .cres').forEach(d=>d.onclick=()=>pgShow(+d.dataset.p))}})}
+const AM={"60030":{"b":"stac","p":28,"c":"C99003","t":["bogie"]},"60318":{"b":"stac","p":19,"c":"5241001","t":["flush"]},"60319":{"b":"stac","p":19,"c":"524020","t":["flush"]},"60400":{"b":"stac","p":16,"c":"112500","t":["corner","locking"]},"60702":{"b":"stac","p":18,"c":"B110301","t":["stay","tilt"]},"60703":{"b":"stac","p":18,"c":"B110302","t":["stay","tilt"]},"60902":{"b":"stac","p":20,"c":"A18017","t":["curtain","stay"]},"60903":{"b":"stac","p":20,"c":"A18011","t":["curtain","stay"]},"60905":{"b":"stac","p":20,"c":"18200","t":["curtain","stay"]},"60906":{"b":"stac","p":16,"c":"518015","t":["curtain","locking"]},"60907":{"b":"stac","p":21,"c":"18010","t":["stay"]},"60909":{"b":"stac","p":14,"c":"183000","t":["locking"]},"60913":{"b":"stac","p":20,"c":"A18012","t":["curtain","stay"]},"60916":{"b":"stac","p":14,"c":"113000","t":["locking"]}};
 const pgURL=n=>CDN+'page-'+String(n).padStart(3,'0')+'.webp';
+const pgURLb=(b,n)=>b==='stac'?CDN+'stac/stac-'+String(n).padStart(3,'0')+'.webp':pgURL(n);
+const BRAND={stac:'STAC · إصدار 11.2024',schuco:'Schüco'};
+function accPg(x){const m=AM[x.no];return m?`<div class=pgthumb data-b="${m.b}" data-p="${m.p}"><img loading=lazy src="${pgURLb(m.b,m.p)}" alt="صفحة ${m.p}"><span>الكتالوج: ${BRAND[m.b]||m.b} · صفحة ${m.p}<br><small style="font-weight:400;color:#6b7f88">كود ${m.c} — اضغط لفتح الصفحة</small></span></div>`:`<div class=cfm>صفحة الكتالوج: <b>محتاج تأكيد</b> — مفيش كود مطابق في كتالوج ماركة لحد الآن.</div>`}
 function pgPre(n){const i=new Image();i.src=pgURL(n)}
 function pgView(x,pg){const P=x.page;
 const img=n=>pgURL(n);
@@ -270,7 +303,7 @@ function spin(){if(!lb.classList.contains('on'))return;if(auto)ry+=.6;ap();raf=r
 function open(x){if(MODE==='sch'){schOpen(x);return}$('lbn').textContent=x.name;$('lbm').innerHTML='رقم الصنف <b>'+x.no+'</b>'+(x.code?' كود <b>'+esc(x.code)+'</b>':'');let h='';for(let k=-5;k<=5;k++)h+=`<div class=ly style="transform:translateZ(${k*5}px)${k<5?';filter:brightness('+(.55+.045*(k+5))+')':''}">${icon(x.cat)}</div>`;ob.innerHTML=h;ry=-25;rx=-12;zm=1;auto=true;lb.classList.add('on');cancelAnimationFrame(raf);spin()}
 function close(){lb.classList.remove('on')}
 $('lbx').onclick=close;
-stage.addEventListener('click',e=>{const dw=e.target.closest('.accdwg');if(dw&&!dragging){const c0=dw.closest('.card');const i0=Object.keys(els).find(k=>els[k]===c0);if(i0!=null){accZoom(L[i0]);return}}const ic=e.target.closest('.card>.ic')||(MODE==='sch'?e.target.closest('.card'):null);if(ic&&!dragging){const c=ic.parentNode;const i=Object.keys(els).find(k=>els[k]===c);if(i!=null)open(L[i])}});
+stage.addEventListener('click',e=>{const th=e.target.closest('.pgthumb');if(th){e.stopPropagation();pgShowB(th.dataset.b||'schuco',+th.dataset.p);return}const dw=e.target.closest('.accdwg');if(dw&&!dragging){const c0=dw.closest('.card');const i0=Object.keys(els).find(k=>els[k]===c0);if(i0!=null){accZoom(L[i0]);return}}const ic=e.target.closest('.card>.ic')||(MODE==='sch'?e.target.closest('.card'):null);if(ic&&!dragging){const c=ic.parentNode;const i=Object.keys(els).find(k=>els[k]===c);if(i!=null)open(L[i])}});
 st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);ptr[e.pointerId]=[e.clientX,e.clientY];auto=false;lx=e.clientX;ly=e.clientY;const k=Object.values(ptr);if(k.length==2){d0=Math.hypot(k[0][0]-k[1][0],k[0][1]-k[1][1]);z0=zm}});
 st.addEventListener('pointermove',e=>{if(!ptr[e.pointerId])return;ptr[e.pointerId]=[e.clientX,e.clientY];const k=Object.values(ptr);if(k.length==2){zm=Math.max(.6,Math.min(3,z0*Math.hypot(k[0][0]-k[1][0],k[0][1]-k[1][1])/d0))}else{ry+=(e.clientX-lx)*.7;rx=Math.max(-70,Math.min(70,rx-(e.clientY-ly)*.5));lx=e.clientX;ly=e.clientY}ap()});
 const up=e=>{delete ptr[e.pointerId]};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
