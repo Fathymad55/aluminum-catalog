@@ -84,7 +84,7 @@ body.sch .chip.on{background:#2b4f6b;border-color:#2b4f6b}
 .accdwg{background:#f7fbfc;border-radius:14px;margin:8px 0 6px;padding:6px 6px 2px;box-shadow:inset 0 0 0 1px #dbe7ea}
 .accdwg svg{display:block;width:100%;height:auto;max-height:150px}
 </style></head><body>
-<header><div class=row><h1>كتالوج إكسسوارات الألومنيوم</h1><button class=ib id=view>قائمة</button><button class=ib id=spb>مخزنين</button><button class=ib id=bal>الأرصدة</button><button class=ib id=mvb>الحركة</button><button class=ib id=srcb hidden>المصادر</button></div>
+<header><div class=row><h1>كتالوج إكسسوارات الألومنيوم</h1><button class=ib id=view>قائمة</button><button class=ib id=spb>مخزنين</button><button class=ib id=bal>الأرصدة</button><button class=ib id=mvb>الحركة</button><button class=ib id=csb>بحث الكتالوج</button><button class=ib id=srcb hidden>المصادر</button></div>
 <div class=seg id=seg><button class="sb on" data-m="acc">الإكسسوارات · 234</button><button class="sb" data-m="sch">قطاعات شوكو · 68</button></div>
 <input id=q type=search placeholder="ابحث بالاسم أو الكود أو الرقم" autocomplete=off><div class=chips id=chips></div></header>
 <main id=m><div id=stage></div><div id=lv></div><div id=sp><div class=pn id=pR></div><div class=pn id=pL></div></div><div id=empty hidden>مفيش نتائج</div></main>
@@ -231,7 +231,20 @@ function accZoom(x){const u='https://www.google.com/search?tbm=isch&q='+encodeUR
 open_(x.name,`<div class=box><div class=dwgbig>${accSVG(x,true)}</div><div class=dwgcap>رسم توضيحي مبني على وصف الصنف ولونه — مش رسمة من كتالوج المورد، ومن غير مقاسات</div></div>
 <div class=box><h3>الوصف</h3><div style="font-size:13.5px;line-height:1.7">${esc(x.fn)}</div><div class=sm style="margin-top:6px">الاستخدام: ${esc(x.use)}</div></div>
 <div class=box><a href="${u}" target=_blank rel=noopener style="font-size:13px">شوف صور الصنف على جوجل ←</a><div class=sm style="margin-top:6px">مفيش صورة رسمية مخزّنة للصنف ده: ملفات المصدر مفيهاش صور ولا ماركة.</div></div>`,'')}
-function loadPages(cb){if(window.PAGES)return cb();const sc=document.createElement('script');sc.src='pages.js';sc.onload=cb;sc.onerror=()=>cb('err');document.head.appendChild(sc)}
+const CDN='https://alu-cat-assets.fathyahmedesebaey2019.workers.dev/';
+function loadPages(cb){if(window.PAGES)return cb();const sc=document.createElement('script');sc.src='pages.js';
+sc.onload=cb;sc.onerror=()=>{const s2=document.createElement('script');s2.src=CDN+'pages.js';s2.onload=cb;s2.onerror=()=>cb('err');document.head.appendChild(s2)};document.head.appendChild(sc)}
+let CIDX=null;
+function loadIdx(cb){if(CIDX)return cb();fetch(CDN+'catalog-index-schuco.json').then(r=>r.json()).then(j=>{CIDX=j;cb()}).catch(()=>cb('err'))}
+function pgShow(pg){if(!window.PAGES){open_('صفحة الكتالوج','<div class=box><div class=sm>بحمّل صفحات الكتالوج أول مرة (حوالي 6 ميجا)…</div></div>','');loadPages(e=>{if(e){$('ovb').innerHTML='<div class=box>مش قادر أحمّل صفحات الكتالوج.</div>';return}pgShow(pg)});return}
+const im=window.PAGES[pg]||'';open_('صفحة '+pg+' — كتالوج شوكو','<div class=box><img class=pgimg loading=lazy src="'+im+'" alt="page '+pg+'"><div class=sm style="margin-top:8px">صفحة '+pg+' من كتالوج أنظمة شوكو — الصورة محفوظة مع التطبيق وبتفتح أوفلاين بعد أول مرة.</div><a href="https://aluminumwindows.ae/catalogs/files/catalog-schuco-en.pdf#page='+pg+'" target=_blank rel=noopener style="display:inline-block;margin-top:6px;font-size:12.5px">افتح نفس الصفحة في الـPDF الأصلي ←</a></div>','')}
+function catSearch(){open_('بحث في كتالوج شوكو','<div class=box><input id=ciq placeholder="اكتب كود أو اسم نظام أو مقاس — AWS 75 · 120 · Uf" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccd;font:inherit"><div id=cir class=sm style="margin-top:8px">بجهّز الفهرس…</div></div>','');
+const inp=$('ciq');inp.focus();
+loadIdx(e=>{if(e){$('cir').textContent='مش قادر أحمّل فهرس الكتالوج.';return}$('cir').textContent='اكتب حرفين على الأقل…';
+inp.oninput=()=>{const q=nrm(inp.value.trim());if(q.length<2){$('cir').textContent='اكتب حرفين على الأقل…';return}
+const out=[];for(const p in CIDX.pages){const t=CIDX.pages[p];const i=nrm(t).indexOf(q);if(i>=0)out.push([p,t.slice(Math.max(0,i-70),i+110)]);if(out.length>=40)break}
+$('cir').innerHTML=out.length?out.map(([p,s])=>'<div class=cres data-p="'+p+'"><b>صفحة '+p+'</b> — '+esc(s)+'</div>').join(''):'مفيش نتائج في الكتالوج';
+document.querySelectorAll('#ovb .cres').forEach(d=>d.onclick=()=>pgShow(+d.dataset.p))}})}
 function pgView(x,pg){const P=x.page;
 if(!window.PAGES){open_(x.name,'<div class=box><div class=sm>بحمّل صفحات الكتالوج أول مرة (حوالي 6 ميجا)… هتتخزن بعد كده وتفتح أوفلاين.</div></div>','');loadPages(e=>{if(e){$('ovb').innerHTML='<div class=box>مش قادر أحمّل صفحات الكتالوج. جرّب تاني والنت شغال.</div>';return}pgView(x,pg)});return}
 const img=n=>window.PAGES[n]||('pages/p'+String(n).padStart(3,'0')+'.webp');
