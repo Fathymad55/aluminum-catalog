@@ -244,7 +244,7 @@ function catSearch(){open_('بحث في كتالوج شوكو','<div class=box><
 const inp=$('ciq');inp.focus();
 loadIdx(e=>{if(e){$('cir').textContent='مش قادر أحمّل فهرس الكتالوج.';return}$('cir').textContent='اكتب حرفين على الأقل…';
 inp.oninput=()=>{const toks=nrm(inp.value.trim()).split(/\s+/).filter(Boolean);if(!toks.length||toks.join('').length<2){$('cir').textContent='اكتب حرفين على الأقل…';return}
-const out=[];for(const p in CIDX.pages){const t=CIDX.pages[p];const nt=nrm(t);if(!toks.every(k=>nt.includes(k)))continue;const i=Math.max(0,nt.indexOf(toks[0]));out.push([p,t.slice(Math.max(0,i-70),i+110)]);if(out.length>=40)break}
+const out=[];const qc=toks.join('').replace(/\s+/g,'');for(const p in CIDX.pages){const t=CIDX.pages[p];const nt=nrm(t),nc=nt.replace(/\s+/g,'');if(!(toks.every(k=>nt.includes(k))||nc.includes(qc)))continue;const i=Math.max(0,nt.indexOf(toks[0]));out.push([p,t.slice(Math.max(0,i-70),i+110)]);if(out.length>=40)break}
 $('cir').innerHTML=out.length?out.map(([p,s])=>'<div class=cres data-p="'+p+'"><b>صفحة '+p+'</b> — '+esc(s)+'</div>').join(''):'مفيش نتائج في الكتالوج';
 document.querySelectorAll('#ovb .cres').forEach(d=>d.onclick=()=>pgShow(+d.dataset.p))}})}
 function pgView(x,pg){const P=x.page;
