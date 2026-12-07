@@ -83,6 +83,8 @@ body.sch .chip.on{background:#2b4f6b;border-color:#2b4f6b}
 .dwgcap{font-size:9px;color:#8aa3ab;text-align:center;margin:-2px 0 4px}
 .accdwg{background:#f7fbfc;border-radius:14px;margin:8px 0 6px;padding:6px 6px 2px;box-shadow:inset 0 0 0 1px #dbe7ea}
 .accdwg svg{display:block;width:100%;height:auto;max-height:150px}
+.cres{padding:9px 10px;border:1px solid #e3e8ef;border-radius:10px;margin-top:6px;font-size:12.5px;line-height:1.55;cursor:pointer;background:#fff}
+.cres b{color:#0b6b5f}
 </style></head><body>
 <header><div class=row><h1>كتالوج إكسسوارات الألومنيوم</h1><button class=ib id=view>قائمة</button><button class=ib id=spb>مخزنين</button><button class=ib id=bal>الأرصدة</button><button class=ib id=mvb>الحركة</button><button class=ib id=csb>بحث الكتالوج</button><button class=ib id=srcb hidden>المصادر</button></div>
 <div class=seg id=seg><button class="sb on" data-m="acc">الإكسسوارات · 234</button><button class="sb" data-m="sch">قطاعات شوكو · 68</button></div>
@@ -259,7 +261,7 @@ function srcPanel(){open_('مصادر قطاعات شوكو',`<div class=box><h3
 <div class=box><h3>اللي مش متاح للتحميل</h3><div class=sm>Docu Center بتاع شوكو (كتالوجات الأوردر والإنتاج و CAD) محتاج حساب مسجّل — صفحة الدخول: docucenter.schueco.com. التسجيل مجاني للمصنّعين بس محتاج موافقة، فمش ساحبين منه أي ملف.</div></div>`,'')}
 function setMode(m){MODE=m;D=m==='acc'?DACC:DSCH;cats=mkCats();cat='الكل';cur=0;list=false;split=false;document.body.classList.toggle('sch',m==='sch');document.querySelectorAll('.sb').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('spb').hidden=m==='sch';$('bal').hidden=m==='sch';$('mvb').hidden=m==='sch';$('srcb').hidden=m!=='sch';$('view').textContent='قائمة';$('q').placeholder=m==='acc'?'ابحث بالاسم أو الكود أو الرقم':'ابحث بكود النظام أو النوع (AWS 75 · جرار · واجهة)';chips();filter()}
 document.querySelectorAll('.sb').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
-$('srcb').onclick=srcPanel;
+$('srcb').onclick=srcPanel;$('csb').onclick=catSearch;
 chips();filter();if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js');navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 
 (function(){const lb=$('lb'),ob=$('lbo'),st=$('lbs');let ry=-25,rx=-12,zm=1,auto=true,ptr={},d0=0,z0=1,lx,ly,raf;
