@@ -108,6 +108,8 @@ body.sch .chip.on{background:#2b4f6b;border-color:#2b4f6b}
 .cfm{font-size:12px;color:#8a5f00;background:#fff7e2;border:1px solid #f0dfae;border-radius:9px;padding:7px 9px;margin:8px 0;line-height:1.6}
 .zoomer{overflow:hidden;touch-action:none;border-radius:14px;background:#f2f6f8;position:relative}
 .zoomer img{display:block;width:100%;height:auto;transform-origin:0 0;will-change:transform}
+.xl-links{position:fixed;left:0;right:0;bottom:1px;display:flex;gap:10px;justify-content:center;align-items:center;font-size:10.5px;z-index:4;opacity:.75}
+.xl-links a{color:var(--ink2);text-decoration:none;border-bottom:1px dotted #12313c55}
 </style></head><body>
 <header><div class=row><h1>كتالوج إكسسوارات الألومنيوم</h1><button class=ib id=view>قائمة</button><button class=ib id=spb>مخزنين</button><button class=ib id=bal>الأرصدة</button><button class=ib id=mvb>الحركة</button><button class=ib id=csb>بحث الكتالوج</button><button class=ib id=srcb hidden>المصادر</button></div>
 <div class=seg id=seg><button class="sb on" data-m="acc">الإكسسوارات · 234</button><button class="sb" data-m="sch">قطاعات شوكو · 68</button></div>
@@ -332,4 +334,5 @@ st.addEventListener('dblclick',()=>{zm=1;ap()});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')close()});
 window.openLB=open})();
 });
-</script></body></html>
+</script><div class="xl-links" aria-label="تطبيقات تانية"><a href="https://fathymad55.github.io/goby-mon/">Goby mon — محرر فيديو</a><span>·</span><a href="https://fathymad55.github.io/laqta/">لقطة — كاميرا</a></div>
+</body></html>
